@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a1417">
+<title>Bıraktım Ben Ya! · Numune Taşıma Simülatörü</title>
+<style>
+  :root{
+    --teal:#0e7c86; --teal2:#12a3b0; --ink:#12343b; --paper:#eef4f5;
+    --good:#1e8f4e; --warn:#e08a1e; --bad:#c0392b; --gold:#e6b422;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%; overflow:hidden;}
+  body{
+    font-family:"Segoe UI", system-ui, -apple-system, sans-serif;
+    background:#0a1417;
+    color:var(--ink); display:flex; align-items:center; justify-content:center;
+    min-height:100%; padding:8px; overflow:hidden;
+  }
+  #wrap{ width:1280px; max-width:100%; position:relative; }
+  #hud{
+    background:#0c353b; color:#eaf6f7; border-radius:12px 12px 0 0;
+    padding:6px 12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:12px;
+  }
+  #hud .gorev{ font-weight:700; font-size:14px; color:#ffe9a8; flex:1 1 240px; }
+  #hud .gorev b{ color:#fff; }
+  .meter{ display:flex; align-items:center; gap:6px; }
+  .meter .lab{ font-size:11px; opacity:.85; white-space:nowrap; }
+  .bar{ width:110px; height:12px; background:#04191c; border-radius:7px; overflow:hidden; border:1px solid #072226; }
+  .bar > i{ display:block; height:100%; width:100%; transition:width .12s linear; }
+  .phoneHud{ display:flex; align-items:center; gap:5px; font-size:13px; padding:6px 11px; border-radius:8px; background:#04191c; border:1px solid #072226; }
+  .phoneHud b{ font-size:15px; color:#fff; }
+  .phoneHud.ring{ background:#3a1414; border-color:#c0392b; animation:ringpulse .5s ease-in-out infinite; }
+  @keyframes ringpulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(192,57,43,.55);} 50%{ box-shadow:0 0 0 5px rgba(192,57,43,0);} }
+  .score{ text-align:center; }
+  .score b{ display:block; font-size:16px; }
+  .score span{ font-size:10px; opacity:.8; text-transform:uppercase; letter-spacing:.5px; }
+  #stage{ position:relative; width:1280px; height:640px; }
+  canvas{ display:block; width:100%; height:100%; border-radius:0 0 12px 12px; background:#dfeaec; touch-action:none; }
+  #pocketBtn{ position:absolute; right:12px; bottom:12px; display:none; z-index:6; background:#8e44ad; box-shadow:0 4px 0 #6c3483; }
+  #pocketBtn:active{ box-shadow:0 1px 0 #6c3483; }
+  #hudBtns{ display:flex; gap:6px; margin-left:4px; }
+  #hudBtns button{ font-size:15px; padding:6px 11px; background:#0c353b; color:#eaf6f7; border:1px solid #1c5a63; border-radius:8px; box-shadow:none; }
+  #hudBtns button:hover{ background:#12454d; }
+  #hudBtns button:active{ transform:translateY(1px); }
+  #missedPanel{ position:absolute; top:8px; right:14px; z-index:7; display:none; background:#0c353b; color:#eaf6f7; border:1px solid #1c5a63; border-radius:10px; padding:12px 14px; min-width:180px; box-shadow:0 10px 26px rgba(0,0,0,.45); font-size:13px; }
+  #missedPanel h4{ font-size:13px; margin-bottom:7px; color:#ffe9a8; }
+  #missedPanel .row{ display:flex; justify-content:space-between; gap:16px; padding:3px 0; border-top:1px solid #12454d; }
+  #missedPanel .close{ margin-top:9px; font-size:11px; color:#8fb4bb; text-align:right; cursor:pointer; }
+  #overlay{
+    position:fixed; inset:0; display:none; overflow:auto;
+    background:rgba(8,32,36,.86); padding:16px; z-index:20;
+  }
+  #overlay.show{ display:block; }
+  .card{
+    background:#f7fbfb; color:var(--ink); border-radius:16px; padding:26px 30px; max-width:640px;
+    width:100%; margin:0 auto; box-shadow:0 18px 50px rgba(0,0,0,.45); text-align:center;
+    border-top:6px solid var(--teal);
+  }
+  .card h1{ font-size:30px; color:var(--teal); line-height:1.1; }
+  .card h1 .sub{ display:block; font-size:14px; color:#5a7076; font-weight:600; margin-top:6px; letter-spacing:.3px; }
+  .card h2{ font-size:22px; margin-bottom:6px; }
+  .card p{ font-size:14.5px; line-height:1.6; color:#33484d; margin:8px 0; }
+  .rules{ text-align:left; background:#e9f3f4; border-radius:12px; padding:14px 16px; margin:14px 0; font-size:13.5px; }
+  .rules li{ margin:6px 0 6px 18px; line-height:1.45; }
+  .phone{
+    background:#0c353b; color:#eaf6f7; border-radius:14px; padding:14px 16px; margin:14px 0; text-align:left;
+    display:flex; gap:12px; align-items:flex-start;
+  }
+  .phone .who{ font-size:12px; opacity:.7; text-transform:uppercase; letter-spacing:1px; }
+  .phone .msg{ font-size:16px; font-weight:600; margin-top:3px; }
+  .avatar{ font-size:34px; line-height:1; }
+  .stats{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:14px 0; }
+  .stat{ background:#eef4f5; border-radius:10px; padding:10px 14px; min-width:120px; }
+  .stat b{ display:block; font-size:20px; }
+  .stat.big b{ font-size:26px; }
+  .stat span{ font-size:11px; color:#5a7076; text-transform:uppercase; letter-spacing:.5px; }
+  .banner{ font-weight:800; font-size:20px; padding:8px; border-radius:10px; margin-bottom:6px; }
+  .banner.good{ background:#dcf3e5; color:var(--good); }
+  .banner.slow{ background:#fbefd6; color:var(--warn); }
+  .banner.wrong{ background:#f7dcd8; color:var(--bad); }
+  .btns{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:8px; }
+  button{
+    font-family:inherit; font-size:15px; font-weight:700; cursor:pointer;
+    border:none; border-radius:10px; padding:12px 18px; background:var(--teal); color:#fff;
+    transition:transform .06s, background .15s; box-shadow:0 4px 0 #0a5b63;
+  }
+  button:hover{ background:var(--teal2); }
+  button:active{ transform:translateY(3px); box-shadow:0 1px 0 #0a5b63; }
+  button.ghost{ background:#e3ecee; color:var(--ink); box-shadow:0 4px 0 #c3d3d6; }
+  button.ghost:active{ box-shadow:0 1px 0 #c3d3d6; }
+  button.excuse{ background:#334; box-shadow:0 4px 0 #1a1a26; text-align:left; }
+  button.excuse:hover{ background:#445; }
+  .rank{ font-size:24px; color:var(--gold); font-weight:800; margin:6px 0; }
+  .hint{ font-size:12px; color:#7a9096; margin-top:10px; }
+  .sen{ display:flex; align-items:center; gap:8px; justify-content:flex-end; margin:12px 0 2px; opacity:.92; }
+  .sen .p{ font-size:30px; }
+  .sen .cay{ font-size:24px; display:inline-block; transform-origin:bottom center; animation:sip 2.6s ease-in-out infinite; }
+  .sen .t{ font-size:12.5px; color:#5a7076; font-style:italic; }
+  @keyframes sip{ 0%,58%,100%{ transform:translateY(0) rotate(0); } 72%,84%{ transform:translateY(-9px) rotate(-20deg); } }
+  #rotateHint{ display:none; position:fixed; left:50%; bottom:10px; transform:translateX(-50%); z-index:15;
+    background:rgba(12,53,59,.94); color:#ffe9a8; font-size:13px; font-weight:700; padding:8px 14px;
+    border-radius:20px; box-shadow:0 6px 18px rgba(0,0,0,.4); }
+  @media (max-width:820px){
+    body{ padding:0; }
+    #overlay{ padding:10px; }
+    .card{ max-width:calc(100vw - 24px); overflow-wrap:anywhere; }
+    #hud{ padding:4px 8px; gap:6px; font-size:11px; border-radius:0; flex-wrap:nowrap; overflow:hidden; }
+    #hud .gorev{ overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:40px; flex:1 1 auto; }
+    canvas{ border-radius:0; }
+    #hud .gorev{ font-size:11px; flex:1 1 120px; }
+    .phoneHud{ font-size:11px; padding:4px 8px; gap:4px; }
+    .phoneHud b{ font-size:13px; }
+    .score b{ font-size:13px; } .score span{ font-size:9px; }
+    #hudBtns button{ padding:5px 9px; font-size:14px; }
+    .card{ padding:16px; } .card h1{ font-size:22px; } .card p{ font-size:13px; } .rules{ font-size:12px; }
+  }
+  @media (max-width:820px) and (orientation:portrait){ #rotateHint{ display:block; } }
+  @media (max-height:520px){
+    body{ padding:0; }
+    #hud{ flex-wrap:nowrap; overflow:hidden; padding:3px 8px; gap:6px; font-size:11px; border-radius:0; }
+    #hud .gorev{ overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:40px; flex:1 1 auto; }
+    canvas{ border-radius:0; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <div class="gorev" id="gorevText">Vardiya başlamadı</div>
+    <div class="phoneHud" id="phoneHud"><span id="phoneIcon">📵</span> <b id="missedCount">0</b> <span class="lab" id="phoneLbl">cevapsız</span></div>
+    <div class="score"><b id="workScore">0</b><span>İş Puanı</span></div>
+    <div class="score"><b id="chatScore">0</b><span>Muhabbet</span></div>
+    <div id="hudBtns">
+      <button id="fsBtn" title="Tam ekran">⛶</button>
+      <button id="restartBtn" title="Vardiyayı baştan başlat">↻</button>
+      <button id="menuBtn" title="Menüye dön">⏏</button>
+    </div>
+  </div>
+  <div id="stage">
+    <canvas id="game" width="1280" height="640"></canvas>
+    <button id="pocketBtn">🧪 Cebini kontrol et</button>
+    <div id="missedPanel"></div>
+  </div>
+</div>
+<div id="overlay"></div>
+<div id="rotateHint">📱 ↻ Telefonu yana çevir, daha büyük olur</div>
+
+<script>
+(() => {
+"use strict";
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const W = 1280, H = 640;
+const PXPERM = 27; // piksel -> metre çevrimi (~30 m koridor)
+const overlay = document.getElementById('overlay');
+const el = {
+  gorev: document.getElementById('gorevText'),
+  work: document.getElementById('workScore'),
+  chat: document.getElementById('chatScore'),
+  pocketBtn: document.getElementById('pocketBtn'),
+  phoneHud: document.getElementById('phoneHud'),
+  phoneIcon: document.getElementById('phoneIcon'),
+  missed: document.getElementById('missedCount'),
+  phoneLbl: document.getElementById('phoneLbl'),
+  missedPanel: document.getElementById('missedPanel'),
+};
+el.pocketBtn.onclick=()=>retrievePocket();
+document.getElementById('restartBtn').onclick=()=>startGame();
+document.getElementById('menuBtn').onclick=()=>showMenu();
+document.getElementById('fsBtn').onclick=()=>toggleFullscreen();
+el.phoneHud.style.cursor='pointer';
+el.phoneHud.onclick=toggleMissedPanel;
+
+/* ---------- yardımcılar ---------- */
+const clamp = (v,a,b)=>v<a?a:v>b?b:v;
+const rand = (a,b)=>a+Math.random()*(b-a);
+const dist = (ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by);
+let AC;
+function beep(freq, dur=0.08, type='square', vol=0.05){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type; o.frequency.value=freq; o.connect(g); g.connect(AC.destination);
+    g.gain.setValueAtTime(vol, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+dur);
+    o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+
+/* ---------- sabit sahne ---------- */
+const PICKUP = { name:'ÇOCUK HAST.', x:80, y:320 };
+const PNEU = { x:170, y:238, r:34 };   // pnömatik tüp hattı (güvenmediğin kestirme)
+const LABS = [
+  { name:'BİYOKİMYA',     color:'#e6772e', x:1140, y:275, w:120, h:90,  target:true  },
+  { name:'MİKROBİYOLOJİ', color:'#8e44ad', x:1140, y:40,  w:130, h:78,  target:false },
+  { name:'HEMATOLOJİ',    color:'#c0392b', x:1140, y:522, w:130, h:78,  target:false },
+  { name:'KAN BANKASI',   color:'#2c6fb0', x:190,  y:522, w:130, h:78,  target:false },
+];
+const TARGET = LABS.find(l=>l.target);
+
+// cazibe YERLERİ (bina/oturma alanları): düz koridorun ALT ve ÜST kenarlarında, yolu KAPAMAZ
+const STATIC_TEMPT = [
+  { type:'kafe', name:'Kafe · Kantin', x:560, y:150, r:100, strength:128,
+    lines:['bi kahve alıp geliyodum','açken numune taşınmaz','poğaça sıcakmış','oturmuşken bi çay daha'] },
+  { type:'mola', name:'Mola', x:250, y:152, r:72, strength:118,
+    lines:['bi reels daha','story atmışlar','gruba bakıp geliyorum'] },
+  { type:'cayocagi', name:'Çay Ocağı', x:960, y:152, r:76, strength:126,
+    lines:['çay tazeledim, gel','demli demli','bi bardak da sen iç','ocak yeni kaynadı'] },
+  { type:'merdiven', name:'Merdiven', x:370, y:472, r:74, strength:120,
+    lines:['bi dumanlanayım geleyim','sigara molası, iki dakika','hava alıp geliyorum','beş dakika nefeslendim'] },
+  { type:'dedikodu', name:'Dedikodu', x:700, y:486, r:90, strength:136,
+    lines:['duydun mu, ayrılmışlar!','aramızda kalsın ama…','sana özel anlatıcam','başhekim ne demiş biliyo musun'] },
+  { type:'mac', name:'Maç Muhabbeti', x:1000, y:480, r:76, strength:134,
+    lines:['penaltı mıydı ya','o gol ofsayt',"FIFA Arjantin'i kolluyor",'hakem bizi yaktı','o maç şikeli bence'] },
+];
+const FRIEND_NAMES = ['Radyolojiden Ahmet','Hemşire Ayla','Güvenlikçi Reşat','Sekreter Deniz','Stajyer Kaan'];
+const FRIEND_LINES = ['napıyosun kankaa','iki dakka gel yaa','çay içtin mi','beni de al gidek','dur bi selfie'];
+const BEEPS = { kafe:520, cayocagi:560, mola:680, merdiven:400, dedikodu:300, mac:340 };
+const CALLERS_ARKADAS = ['Kankan','Halil abi','Radyolojiden Ahmet','Ayla hemşire'];
+const CALLERS_AKRABA = ['Annen','Ablan','Dayın','Kuzenin'];
+
+/* ---------- durum ---------- */
+const G = {
+  state:'menu', gorevNo:0, patience:100, work:0, chat:0,
+  correct:0, wrong:0, tally:{kafe:0,cayocagi:0,mola:0,merdiven:0,dedikodu:0,mac:0,arkadas:0},
+  extraM:0, missed:0, missedBy:{}, pocketUsed:false, juggleUsed:false, excusesPicked:0,
+  phone:{ ring:0, nextIn:8, type:null, name:'' },
+  event:null, nextEventIn:8, pullMult:1, chatMult:1, boss:null, wet:null,
+  eventBanner:null, eventBannerT:0,
+  lastTrail:[], lastStraight:null, lastActualM:0, lastStraightM:0,
+  toast:null, gorevHadWrong:false, gorevTubeCount:1,
+};
+const P = {
+  x:PICKUP.x, y:PICKUP.y, r:15, vx:0, vy:0, speed:190, tubes:[], active:0, dropLock:false,
+  trail:[], pathLen:0, lastTx:0, lastTy:0,
+  bubble:null, bubbleT:0, slip:0, slipAng:0, mingling:false, mingleType:null, pocket:null, juggling:0,
+};
+const PATIENTS = ['Ayşe Y.','Mehmet K.','Fatma D.','Ali T.','Zeynep A.','Hasan B.','Elif S.','Mustafa Ç.','Hüseyin R.','Emine G.'];
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(rand(0,i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+let TEMPT = [];      // bu görevdeki tüm cazibeler (statik + arkadaş)
+let gorevStart = 0;  // performance.now()
+const keys = {};
+
+/* ---------- girdi ---------- */
+addEventListener('keydown', e=>{
+  const k=e.key.toLowerCase();
+  keys[k]=true;
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+  if(k==='enter' && (G.state==='menu')) startGame();
+  if(k===' ' && G.state==='playing') retrievePocket();
+});
+addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; });
+
+// dokunmatik (telefon): ekrana bas-sürükle ile yürü
+const touch={active:false, ox:0, oy:0, cx:0, cy:0, dx:0, dy:0};
+function canvasPt(clientX, clientY){ const r=cv.getBoundingClientRect(); return { x:(clientX-r.left)*(W/r.width), y:(clientY-r.top)*(H/r.height) }; }
+cv.addEventListener('touchstart', e=>{
+  if(G.state!=='playing') return;
+  e.preventDefault();
+  const t=e.changedTouches[0], p=canvasPt(t.clientX,t.clientY);
+  touch.active=true; touch.ox=t.clientX; touch.oy=t.clientY; touch.cx=p.x; touch.cy=p.y; touch.dx=0; touch.dy=0;
+}, {passive:false});
+cv.addEventListener('touchmove', e=>{
+  if(!touch.active) return; e.preventDefault();
+  const t=e.changedTouches[0], dx=t.clientX-touch.ox, dy=t.clientY-touch.oy, mag=Math.hypot(dx,dy);
+  if(mag>8){ const m=Math.min(1, mag/46); touch.dx=(dx/mag)*m; touch.dy=(dy/mag)*m; } else { touch.dx=0; touch.dy=0; }
+}, {passive:false});
+function endTouch(){ touch.active=false; touch.dx=0; touch.dy=0; }
+cv.addEventListener('touchend', endTouch); cv.addEventListener('touchcancel', endTouch);
+
+/* ---------- görev akışı ---------- */
+function startGame(){
+  G.gorevNo=0; G.patience=100; G.work=0; G.chat=0; G.correct=0; G.wrong=0; G.extraM=0;
+  G.tally={kafe:0,cayocagi:0,mola:0,merdiven:0,dedikodu:0,mac:0,arkadas:0};
+  G.missed=0; G.missedBy={}; G.pocketUsed=false; G.juggleUsed=false; G.excusesPicked=0;
+  G.phone={ ring:0, nextIn:rand(6,11), type:null, name:'' };
+  hideOverlay(); newGorev();
+  G.state='playing';
+}
+
+function newGorev(){
+  G.gorevNo++;
+  P.x=PICKUP.x+30; P.y=PICKUP.y; P.vx=0; P.vy=0;
+  P.dropLock=false; P.trail=[{x:P.x,y:P.y}]; P.pathLen=0;
+  P.lastTx=P.x; P.lastTy=P.y; P.bubble=null;
+  gorevStart = performance.now();
+
+  // cazibeleri kur: statikler + zorluğa göre gezen arkadaşlar
+  TEMPT = STATIC_TEMPT.map(t=>({ ...t, dwell:0, counted:false, bubbleT:0, bubble:null }));
+  const nFriends = clamp(1+Math.floor(G.gorevNo/2), 1, 5);
+  const strengthBoost = clamp(1 + (G.gorevNo-1)*0.06, 1, 1.5);
+  TEMPT.forEach(t=>t.strength*=strengthBoost);
+  const fnames=shuffle(FRIEND_NAMES);
+  for(let i=0;i<nFriends;i++){
+    const ang=rand(0,Math.PI*2);
+    const upper=(i%2===0);
+    const zMin=upper?125:430, zMax=upper?205:510;
+    TEMPT.push({
+      type:'arkadas', emoji:'🧑‍🤝‍🧑', name:fnames[i%fnames.length],
+      x:rand(280,1000), y:rand(zMin,zMax), r:64, strength:110*strengthBoost,
+      vx:Math.cos(ang), vy:Math.sin(ang), spd:rand(38,58)+G.gorevNo*3,
+      zMin, zMax, lines:FRIEND_LINES, dwell:0, counted:false, bubbleT:0, bubble:null, roam:true,
+    });
+  }
+  G.event=null; G.boss=null; G.wet=null; G.pullMult=1; G.chatMult=1;
+  G.nextEventIn=rand(6,10); G.eventBanner=null; G.eventBannerT=0;
+  P.slip=0; P.bubbleT=0; P.bubble=null; G.toast=null;
+
+  // bu görevin tüpleri (çoklu tüp / hasta)
+  const nTubes=clamp(1+Math.floor(G.gorevNo/2),1,3);
+  G.gorevTubeCount=nTubes; G.gorevHadWrong=false; G.pocketUsed=false; G.juggleUsed=false; P.pocket=null; P.juggling=0;
+  const names=shuffle(PATIENTS).slice(0,nTubes);
+  P.tubes=[]; P.active=0;
+  for(let i=0;i<nTubes;i++){ P.tubes.push({ patient:names[i], lab:TARGET }); }  // hepsi biyokimya kanı
+  updateManifest();
+}
+
+/* ---------- koridor olayları ---------- */
+function announce(txt){ G.eventBanner=txt; G.eventBannerT=3; }
+function triggerEvent(){
+  const types=['cay','pasta','bashekim','islak'];
+  const type=types[Math.floor(rand(0,types.length))];
+  if(type==='cay'){
+    G.event={type,timeLeft:6}; G.pullMult=1.5; G.chatMult=1.6;
+    announce('🫖 Çay molası! Herkes işi bırakıp çaya koştu.'); beep(500,.1,'sine',.05);
+  } else if(type==='pasta'){
+    const ref={ type:'kafe', emoji:'🎂', name:'Doğum Günü Pastası', x:600, y:470, r:92, strength:150,
+      lines:['bir dilim alsana','mum üflendi','çayla tam olur'], dwell:0, counted:false, bubbleT:0, bubble:null, temp:true };
+    TEMPT.push(ref); G.event={type,timeLeft:8,ref};
+    announce('🎂 Mutfakta doğum günü pastası! Numune beklesin.'); beep(620,.1,'sine',.05);
+  } else if(type==='bashekim'){
+    G.boss={ x:-40, y:rand(160,500), vx:172, caught:false }; G.event={type,timeLeft:7};
+    announce('👔 Başhekim koridorda! Muhabbeti kes, işine bak.'); beep(200,.2,'sawtooth',.06);
+  } else {
+    G.wet={ x:rand(320,1000), y:rand(210,430), r:72 }; G.event={type:'islak',timeLeft:9};
+    announce('🧹 Yer yaş, dikkat! Kayarsın.'); beep(700,.08,'sine',.05);
+  }
+}
+function endEvent(){
+  const e=G.event; if(!e) return;
+  if(e.ref) TEMPT=TEMPT.filter(t=>t!==e.ref);
+  if(e.type==='cay'){ G.pullMult=1; G.chatMult=1; }
+  G.boss=null; G.wet=null; G.event=null; G.nextEventIn=rand(7,12);
+}
+function updateEvents(dt){
+  if(G.eventBannerT>0) G.eventBannerT-=dt;
+  if(G.event){
+    G.event.timeLeft-=dt;
+    if(G.boss) G.boss.x+=G.boss.vx*dt;
+    if(G.event.timeLeft<=0) endEvent();
+  } else {
+    G.nextEventIn-=dt;
+    if(G.nextEventIn<=0) triggerEvent();
+  }
+}
+
+/* ---------- güncelleme ---------- */
+function update(dt){
+  // gezen arkadaşları dolaştır
+  for(const t of TEMPT){
+    if(t.roam){
+      // hafif rastgele sapma
+      const ang=Math.atan2(t.vy,t.vx)+rand(-0.6,0.6)*dt*3;
+      t.vx=Math.cos(ang); t.vy=Math.sin(ang);
+      t.x+=t.vx*t.spd*dt; t.y+=t.vy*t.spd*dt;
+      if(t.x<60){t.x=60;t.vx=Math.abs(t.vx);} if(t.x>1220){t.x=1220;t.vx=-Math.abs(t.vx);}
+      // düz koridoru kapamasınlar: herkes kendi bandında (üst/alt) kalır
+      if(t.y<t.zMin){t.y=t.zMin;t.vy=Math.abs(t.vy);} if(t.y>t.zMax){t.y=t.zMax;t.vy=-Math.abs(t.vy);}
+    }
+    if(t.bubbleT>0) t.bubbleT-=dt;
+  }
+
+  updateEvents(dt);
+  if(P.bubbleT>0) P.bubbleT-=dt;
+  if(P.juggling>0) P.juggling-=dt;
+  if(G.toast){ G.toast.t-=dt; if(G.toast.t<=0) G.toast=null; }
+
+  // istenen yön (oyuncu girdisi)
+  let ix=0, iy=0;
+  if(keys['a']||keys['arrowleft']) ix-=1;
+  if(keys['d']||keys['arrowright']) ix+=1;
+  if(keys['w']||keys['arrowup']) iy-=1;
+  if(keys['s']||keys['arrowdown']) iy+=1;
+  const im=Math.hypot(ix,iy); if(im>0){ ix/=im; iy/=im; }
+  if(touch.active){ ix=touch.dx; iy=touch.dy; }
+
+  // cazibe yerleri: HAFİF çeker + muhabbet biriktirir (İrade yok, kontrol hep sende)
+  let pullx=0, pully=0, inField=false, mingleType=null, mingleClose=0;
+  for(const t of TEMPT){
+    const d=dist(P.x,P.y,t.x,t.y);
+    if(d<t.r){
+      inField=true;
+      const closeness = 1 - d/t.r;              // 0 kenar, 1 merkez
+      if(closeness>mingleClose){ mingleClose=closeness; mingleType=t.type; }
+      const pf = t.strength * closeness * 0.55 * G.pullMult;   // hafif çekim; girdi hep yener
+      const nx=(t.x-P.x)/(d||1), ny=(t.y-P.y)/(d||1);
+      pullx+=nx*pf; pully+=ny*pf;
+      // muhabbet & sayaç (gönüllü oyalanma)
+      G.chat += (18*closeness)*dt * G.chatMult;
+      t.dwell+=dt;
+      if(t.dwell>1.1 && !t.counted){
+        t.counted=true;
+        G.tally[t.type==='arkadas'?'arkadas':t.type]++;
+        beep(BEEPS[t.type]||440, .06,'sine',.05);
+      }
+      if(t.dwell>3.2 && !G.pocketUsed && !P.pocket && P.tubes.length>0){
+        G.pocketUsed=true; P.pocket=P.tubes.shift(); updateManifest();
+        setToast('🧪 tüpü cebine attın… (Space ile çıkar!)', false); beep(180,.15,'sawtooth',.05);
+      }
+      if(t.bubbleT<=0){ t.bubble=t.lines[Math.floor(rand(0,t.lines.length))]; t.bubbleT=rand(1.4,2.6); }
+    } else {
+      t.dwell=Math.max(0,t.dwell-dt*2); if(t.dwell===0) t.counted=false;
+    }
+  }
+  P.mingling = inField && P.slip<=0; P.mingleType = mingleType;
+  // telefon çalar; kim aradığına göre açar/açmazsın
+  if(G.phone.ring>0){
+    G.phone.ring-=dt;
+    if(G.phone.ring<=0) resolveCall();
+  } else {
+    G.phone.nextIn-=dt;
+    if(G.phone.nextIn<=0) ringPhone();
+  }
+  // jonglörlük -> hemoliz (durduk yere, arada bir, görevde bir kez)
+  if(!G.juggleUsed && !inField && P.slip<=0 && P.tubes.length>0 && Math.random()<dt*0.05){
+    G.juggleUsed=true; P.juggling=1.4;
+    P.tubes[0].hemoliz=true; updateManifest();
+    P.bubble='🤹 tüpü sallıyor'; P.bubbleT=1.6;
+    setToast('🤹 tüpü salladın… (hemoliz!)', false); beep(240,.18,'sawtooth',.05);
+  }
+
+  // başhekim yakaladı mı? (muhabbet alanındaysan yandın)
+  if(G.boss && !G.boss.caught && inField){
+    G.boss.caught=true;
+    P.bubble=BASHEKIM_LINES[Math.floor(rand(0,BASHEKIM_LINES.length))]; P.bubbleT=3.2; beep(300,.12,'sine',.05);
+  }
+
+  // ıslak zemin -> kayma
+  if(G.wet && P.slip<=0 && dist(P.x,P.y,G.wet.x,G.wet.y)<G.wet.r){
+    P.slip=0.9; P.slipAng=Math.atan2(P.vy,P.vx)||rand(0,6.28); P.bubble='yer yaşşş 🤸'; P.bubbleT=1.2; beep(380,.15,'square',.05);
+  }
+  if(P.slip>0){ P.slip-=dt; ix=Math.cos(P.slipAng); iy=Math.sin(P.slipAng); }
+
+  // hareket: girdi + çekim
+  const ax=ix*P.speed + pullx;
+  const ay=iy*P.speed + pully;
+  // hedef hıza doğru yumuşak
+  P.vx += (ax-P.vx)*clamp(dt*9,0,1);
+  P.vy += (ay-P.vy)*clamp(dt*9,0,1);
+  P.x=clamp(P.x+P.vx*dt, 24, W-24);
+  P.y=clamp(P.y+P.vy*dt, 24, H-24);
+
+  // rota izi (spagetti) — her ~5px örnekle
+  const seg=dist(P.x,P.y,P.lastTx,P.lastTy);
+  if(seg>5){ P.pathLen+=seg; P.trail.push({x:P.x,y:P.y}); P.lastTx=P.x; P.lastTy=P.y;
+    if(P.trail.length>4000) P.trail.shift(); }
+
+
+  // teslimat: laba girince aktif tüpü bırak; pnömatik hatta girince gönder (tekrar için çık-gir)
+  let overLab=null;
+  for(const lab of LABS){
+    if(P.x>lab.x-6 && P.x<lab.x+lab.w+6 && P.y>lab.y-6 && P.y<lab.y+lab.h+6){ overLab=lab; break; }
+  }
+  const onPneu = dist(P.x,P.y,PNEU.x,PNEU.y)<PNEU.r;
+  if(!P.dropLock){
+    if(overLab && (P.tubes.length || (overLab===TARGET && P.pocket))){ P.dropLock=true; deliverActiveTube(overLab); }
+    else if(onPneu && P.tubes.length){ P.dropLock=true; pneuDeliver(); }
+  }
+  if(!overLab && !onPneu) P.dropLock=false;
+}
+
+function setToast(msg, good){ G.toast={msg,good,t:1.5}; }
+function addMissed(n){
+  G.missed+=n;
+  if(G.missed>=12 && G.state==='playing') showReport();
+}
+function ringPhone(){
+  const r=Math.random();
+  let type, name;
+  if(r<0.5){ type='klinisyen'; name='Klinisyen'; }
+  else if(r<0.7){ type='es'; name='Eşin'; }
+  else if(r<0.86){ type='arkadas'; name=CALLERS_ARKADAS[Math.floor(rand(0,CALLERS_ARKADAS.length))]; }
+  else { type='akraba'; name=CALLERS_AKRABA[Math.floor(rand(0,CALLERS_AKRABA.length))]; }
+  G.phone.ring=2.6; G.phone.nextIn=rand(7,13); G.phone.type=type; G.phone.name=name;
+  beep(760,.1,'sine',.04);
+}
+function logMissed(name){ G.missedBy[name]=(G.missedBy[name]||0)+1; }
+function resolveCall(){
+  const t=G.phone.type, name=G.phone.name;
+  if(t==='klinisyen'){ if(P.mingling){ logMissed(name); addMissed(1); } }        // muhabbetteysen klinisyeni kaçırırsın
+  else if(t==='es'){ logMissed(name); addMissed(1); setToast('eşini görmezden geldin 🙄', false); }  // eşi açmazsın
+  else { G.chat+=8; setToast('📞 '+name+' ile lafladın', false); beep(560,.06,'sine',.04); }  // arkadaş/akraba: açar, laflarsın
+}
+function retrievePocket(){
+  if(!P.pocket) return;
+  P.tubes.unshift(P.pocket); P.pocket=null; updateManifest();
+  setToast('tüpü cebinden çıkardın', true); beep(500,.06,'sine',.05);
+}
+
+function updateManifest(){
+  if(!P.tubes.length){ el.gorev.innerHTML=`Görev #${G.gorevNo}: tüpler dağıtıldı ✓`; }
+  else {
+    const chips=P.tubes.map(t=>`<span style="display:inline-block;padding:1px 7px;margin:1px 2px;border-radius:8px;background:${TARGET.color};color:#fff;font-weight:700;">${t.patient}</span>`).join('');
+    el.gorev.innerHTML=`Görev #${G.gorevNo}: ${chips} <span style="opacity:.8">→ hepsi BİYOKİMYA</span>`;
+  }
+  fitGame();
+}
+
+function deliverActiveTube(lab){
+  G.lastTrail=P.trail.slice();
+  G.lastStraight={ax:PICKUP.x, ay:PICKUP.y, bx:TARGET.x+TARGET.w/2, by:TARGET.y+TARGET.h/2};
+  if(lab===TARGET){
+    // doğru yer: sağlam tüpler teslim, hemoliz olan reddedilir
+    const good=P.tubes.filter(t=>!t.hemoliz), bad=P.tubes.filter(t=>t.hemoliz);
+    if(good.length>0){
+      G.correct+=good.length; G.work+=90*good.length; G.patience=clamp(G.patience+3+2*good.length,0,100);
+      setToast(`✓ ${good.length} tüp Biyokimya'ya`, true); beep(660,.09,'sine',.06);
+    }
+    P.tubes=bad; updateManifest(); syncHUD();
+    if(bad.length>0){
+      const tube=P.tubes.shift(); updateManifest();
+      G.wrong++; G.gorevHadWrong=true; G.missed+=3; syncHUD();
+      beep(120,.25,'sawtooth',.07);
+      G.state='dialog';
+      showDialog({ type:'wrong',
+        banner:`Hemoliz! ${tube.patient} tüpü sallanmış 🤹`,
+        clinMsg:`${tube.patient}'in numunesine hemoliz diye red vermişsiniz. Sürekli neden reddediyorsunuz?`,
+        needExcuse:true, tutanak:true, excuses:HEMOLIZ_EXCUSES, comebacks:COMEBACKS });
+    } else {
+      afterRackEmpty();  // cepte tüp kaldıysa burada patlar
+    }
+  } else {
+    // yanlış yer: bir hastanın biyokimya kanı buraya bırakıldı
+    const tube=P.tubes.shift(); updateManifest();
+    G.wrong++; G.gorevHadWrong=true; G.missed+=3;
+    beep(120,.25,'sawtooth',.07); syncHUD();
+    G.state='dialog';
+    showDialog({
+      type:'wrong',
+      banner:`Yanlış yer! ${tube.patient} tüpü ${lab.name}’ye bırakıldı 🔥`,
+      clinMsg:lossClin(tube.patient),
+      needExcuse:true, tutanak:true, excuses:EXCUSES, comebacks:COMEBACKS,
+    });
+  }
+}
+
+function afterRackEmpty(){
+  if(P.pocket){
+    const tube=P.pocket; P.pocket=null;
+    G.wrong++; G.gorevHadWrong=true; G.missed+=3; syncHUD();
+    beep(120,.25,'sawtooth',.07);
+    G.state='dialog';
+    showDialog({
+      type:'wrong',
+      banner:`Cebinde unutulan tüp! ${tube.patient} 🧪`,
+      clinMsg:lossClin(tube.patient),
+      needExcuse:true, tutanak:true, excuses:EXCUSES, comebacks:COMEBACKS,
+    });
+  } else {
+    endGorev();
+  }
+}
+
+function pneuDeliver(){
+  const n=P.tubes.length;
+  G.lastTrail=P.trail.slice();
+  G.lastStraight={ax:PICKUP.x, ay:PICKUP.y, bx:TARGET.x+TARGET.w/2, by:TARGET.y+TARGET.h/2};
+  if(Math.random()<0.25){
+    const tube=P.tubes.shift(); updateManifest();
+    G.wrong++; G.gorevHadWrong=true; G.missed+=3; syncHUD();
+    beep(120,.25,'sawtooth',.07);
+    G.state='dialog';
+    showDialog({
+      type:'wrong',
+      banner:`Pnömatik! ${tube.patient} tüpü boruda sıkıştı 🚀`,
+      clinMsg:lossClin(tube.patient),
+      needExcuse:true, tutanak:true, excuses:EXCUSES, comebacks:COMEBACKS,
+    });
+  } else {
+    G.correct+=n; G.work+=80*n; G.patience=clamp(G.patience+2+2*n,0,100);
+    P.tubes=[]; updateManifest(); syncHUD();
+    setToast(`🚀 ${n} tüp pnömatikle gitti`, true); beep(720,.1,'sine',.06);
+    afterRackEmpty();
+  }
+}
+
+function endGorev(){
+  const elapsed=(performance.now()-gorevStart)/1000;
+  const straightM=dist(PICKUP.x,PICKUP.y,TARGET.x+TARGET.w/2,TARGET.y+TARGET.h/2)/PXPERM;
+  const actualM=P.pathLen/PXPERM;
+  G.extraM += Math.max(0, actualM-straightM);
+  G.lastActualM=actualM; G.lastStraightM=straightM;
+  const slowLimit=9+5*G.gorevTubeCount;
+  if(!G.gorevHadWrong && elapsed>slowLimit){
+    const extraPct=Math.max(0,(actualM/straightM-1)*100);
+    G.state='dialog';
+    showDialog({
+      type:'slow',
+      banner:`Numuneler geç ulaştı 🐌 Klinisyen söylendi, faturayı yine biyokimya uzmanı ödedi`,
+      clinMsg:`Sonuçlar neden gecikti? Sonuçlar onayda mı kaldı acaba?`,
+      needExcuse:true, excuses:LATE_EXCUSES, comebacks:LATE_COMEBACKS,
+      straightM, actualM, extraPct, elapsed,
+    });
+  } else {
+    if(!G.gorevHadWrong) setToast('Görev tamam ✓', true);
+    newGorev(); G.state='playing';
+  }
+}
+
+function afterDialog(){
+  hideOverlay();
+  if(G.missed>=12){ showReport(); return; }
+  if(P.tubes.length>0 || P.pocket){ G.state='playing'; }
+  else { newGorev(); G.state='playing'; }
+}
+
+/* ---------- diyalog / telefon ---------- */
+const EXCUSES = [
+  'Bıraktım ben ya, biyokimya kaybetmiştir.',
+  'Tepsiye bıraktım ben, ötesi biyokimyanın işi.',
+  'Getirdim, kabul eden olmadı, bıraktım gittim.',
+  'Barkodu biyokimya okutmadıysa ben napayım.',
+  'Tepsiye koydum, almamışlardır.',
+  'Biyokimyadaki arkadaşa verdim, o kaybetti.',
+  'Ben taşıdım işte, gerisi beni bağlamaz.',
+  'O saatte çaya gitmiştir biyokimyacılar, almadılar.',
+];
+const COMEBACKS = [
+  'Klinisyen: “Bu hafta üçüncü kayıp numune bu!”',
+  'Klinisyen: “Hastadan yeniden kan mı alacağız şimdi?!”',
+  'Klinisyen: “Bu kaçıncı, artık bıktım!”',
+  'Klinisyen: “Hastaya şikayet ettireceğim sizi!”',
+  'Klinisyen biyokimya ile kavga ediyor; senin adın hiç geçmiyor.',
+  'Klinisyen: “Sürekli biyokimya ile sorun yaşıyoruz.”',
+];
+// GEÇ teslimde (numune doğru laba ama geç ulaştı): kayıp değil, gecikme bahaneleri
+const LATE_EXCUSES = [
+  'Asansör bir türlü gelmedi doktorum.',
+  'Aynı anda üç servisten çağırdılar.',
+  'Tek kişiyiz, hepsine yetişemiyoruz.',
+  'Numuneyi bıraktım, biyokimya geç kabul etmiştir.',
+  'Biyokimyacılar çaydaydı, kabul etmediler.',
+  'Çok numune vardı, sırayla taşıdım.',
+  'Biyokimyada kimse yoktu, bekledim durdum.',
+  'Yoğunluktan koşturdum durdum doktorum.',
+];
+const LATE_COMEBACKS = [
+  'Klinisyen: “Bir tahlil bu kadar mı bekletilir?”',
+  'Klinisyen: “Hasta iki saattir bekliyor!”',
+  'Klinisyen: “Bu laboratuvar hep geç kalıyor zaten!”',
+  'İkisi tartışırken sen çayının ikincisini tazeledin.',
+  'Klinisyen söylenirken sen çoktan sıvışmıştın.',
+];
+// HEMOLİZ: personel yine biyokimyayı suçlar (aslında kendi salladı)
+const HEMOLIZ_EXCUSES = [
+  'Sağlam numune veriyorum, biyokimya reddediyor.',
+  'Biyokimya her numuneye hemoliz diyor zaten.',
+  'Bende sağlamdı, biyokimyada bozulmuştur.',
+  'Biyokimya bahane buluyor, ben ne yapayım.',
+  'Düzgün getirdim, gerisi biyokimyada.',
+];
+// başhekime yakalanınca: ikna edici, biyokimyayı suçlayan bahane
+const BASHEKIM_LINES = [
+  'Biyokimya numuneyi kaybetmiş, arıyorum başhekimim!',
+  'Biyokimyanın işini de biz topluyoruz başhekimim.',
+  'Biyokimya çağırdı, eksik numune varmış başhekimim.',
+  'Koşuyorum başhekimim, biyokimya yine yetiştiremedi.',
+];
+function pickN(arr,n){ const a=[...arr]; const r=[]; while(r.length<n && a.length) r.push(a.splice(Math.floor(rand(0,a.length)),1)[0]); return r; }
+// tutanak bahaneleri (kayıp fightlarında garanti gösterilir)
+const TUTANAK = ['Biyokimyaya tutanak tutalım, hep kaybediyorlar.','Tutanak tutalım bence, iş biyokimyada bitiyor.'];
+// klinisyen tüpün nereye gittiğini BİLMEZ; sadece sonuç yok diye biyokimyayı suçlar
+function lossClin(p){
+  const L=[
+    `${p}'in numunesi biyokimyaya ulaşmamış gözüküyor. Ne iş yapıyorsunuz?`,
+    `${p}'in numunesi biyokimyaya ulaşmamış gözüküyor, personel bıraktım diyor. Yine mi kaybettiniz?`,
+    `${p}'in sonucu nerede? Yollayalı 2 saat oldu.`,
+  ];
+  return L[Math.floor(rand(0,L.length))];
+}
+
+function showDialog(d){
+  const extraTxt = (d.type!=='good' && d.straightM!=null) ?
+    `<div class="stats">
+       <div class="stat"><b>${d.straightM.toFixed(0)} m</b><span>olması gereken</span></div>
+       <div class="stat big"><b>${d.actualM.toFixed(0)} m</b><span>senin rotan</span></div>
+       <div class="stat"><b>%${d.extraPct.toFixed(0)}</b><span>fazla yol</span></div>
+       <div class="stat"><b>${d.elapsed.toFixed(1)} sn</b><span>süre</span></div>
+     </div>` : '';
+  let html = `<div class="card">
+      <div class="banner ${d.type}">${d.banner}</div>
+      ${extraTxt}
+      <div class="phone">
+        <div class="avatar">👨‍⚕️</div>
+        <div><div class="who">${d.needExcuse ? '🔥 Klinisyen biyokimya uzmanıyla tartışıyor' : '👨‍⚕️ Klinisyen'}</div><div class="msg" id="clinLine">${d.clinMsg}</div></div>
+      </div>`;
+  if(d.needExcuse){
+    let opts=pickN(d.excuses||EXCUSES, d.tutanak?2:3);
+    if(d.tutanak){ opts.push(TUTANAK[Math.floor(rand(0,TUTANAK.length))]); opts=pickN(opts, opts.length); }
+    html += `<div class="sen"><span class="p">🧍‍♂️</span><svg class="cay" width="26" height="30" viewBox="0 0 26 30"><path d="M6 4 Q4 15 9 24 L17 24 Q22 15 20 4 Z" fill="#b5651d"/><path d="M6 3 Q3 15 9 25 L17 25 Q23 15 20 3 Z" fill="none" stroke="#3a2a20" stroke-width="1.4"/><ellipse cx="13" cy="3.6" rx="7.4" ry="2" fill="#efe2cf" stroke="#3a2a20" stroke-width="1.1"/><ellipse cx="13" cy="27.6" rx="10" ry="2.4" fill="#dfe8ea" stroke="#b9c7ca" stroke-width="1"/></svg><span class="t">…sen bir yandan çayını yudumluyorsun</span></div>`;
+    html += `<p id="asideP" style="margin-top:2px">Klinisyen sana dönüp soruyor. Sen çayından bir yudum alıp cevaplıyorsun: 👇</p><div class="btns" id="excuseBtns">`;
+    opts.forEach((o,i)=> html += `<button class="excuse" data-i="${i}">${o}</button>`);
+    html += `</div>`;
+  } else {
+    html += `<div class="btns"><button id="nextBtn">Sonraki görev →</button></div>`;
+  }
+  html += `<div class="hint">İş ${G.work} · Muhabbet ${G.chat|0} · 📵 ${G.missed} cevapsız</div></div>`;
+  showOverlay(html);
+
+  if(d.needExcuse){
+    overlay.querySelectorAll('#excuseBtns .excuse').forEach(b=>{
+      b.onclick=()=>{
+        beep(200,.08,'square',.05);
+        G.excusesPicked++;
+        const cbPool=d.comebacks||COMEBACKS;
+        const cb=cbPool[Math.floor(rand(0,cbPool.length))];
+        const cl=document.getElementById('clinLine'); if(cl) cl.textContent = cb;
+        const ap=document.getElementById('asideP');
+        if(ap) ap.textContent='Faturayı yine biyokimya ödedi; sen çayındasın ☕';
+        overlay.querySelector('#excuseBtns').outerHTML =
+          `<div class="btns"><button id="nextBtn">Sonraki görev →</button></div>`;
+        bindNext();
+      };
+    });
+  } else bindNext();
+}
+function bindNext(){
+  const nb=document.getElementById('nextBtn');
+  if(nb) nb.onclick=()=> afterDialog();
+}
+
+/* ---------- karne ---------- */
+function drawSicilRoute(){
+  const c=document.getElementById('sicilCv'); if(!c) return;
+  const g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height);
+  const pad=14, s=Math.min((c.width-2*pad)/W,(c.height-2*pad)/H), ox=pad, oy=pad;
+  const fx=v=>ox+v*s, fy=v=>oy+v*s;
+  const ls=G.lastStraight;
+  if(ls){ g.strokeStyle='rgba(30,143,78,.85)'; g.lineWidth=2.5; g.setLineDash([6,4]);
+    g.beginPath(); g.moveTo(fx(ls.ax),fy(ls.ay)); g.lineTo(fx(ls.bx),fy(ls.by)); g.stroke(); g.setLineDash([]); }
+  const tr=G.lastTrail||[];
+  if(tr.length>1){ g.strokeStyle='rgba(192,57,43,.8)'; g.lineWidth=2; g.lineJoin='round';
+    g.beginPath(); g.moveTo(fx(tr[0].x),fy(tr[0].y));
+    for(let i=1;i<tr.length;i++) g.lineTo(fx(tr[i].x),fy(tr[i].y)); g.stroke(); }
+}
+function showReport(){
+  G.state='report';
+  const total=G.correct+G.wrong;
+  const sicilNo='TR-'+Math.floor(rand(1000,9999));
+  const badges=[];
+  if(G.excusesPicked>=3) badges.push('🎖️ Efsane Bahaneci');
+  if((G.tally.kafe+G.tally.cayocagi)>=4) badges.push('🫖 Çay Şampiyonu');
+  const badgeHtml = badges.length ? `<div style="margin:6px 0 2px;font-size:16px;font-weight:800;color:#b8890a">${badges.join(' &nbsp;·&nbsp; ')}</div>` : '';
+  const ratio = G.work/(G.chat+1);
+  let rank, desc;
+  if(G.wrong>G.correct){ rank='🎭 Koridorun Sevileni'; desc='Sen sosyal hayatın kalbisin. Faturayı biyokimya uzmanı ödedi, klinisyenle o kavga etti; sen çayındaydın.'; }
+  else if(ratio>0.9){ rank='🕵️ Şüpheli Derecede Çalışkan'; desc='Bu kadar düzgün çalışan personel gerçek olamaz. Bir dublör mü tuttun?'; }
+  else if(G.chat>400){ rank='☕ Kıdemli Muhabbet Uzmanı'; desc='6 kahve, 4 dedikodu, 2 numune. Önceliklerin gayet net.'; }
+  else { rank='😐 İdare Eder (Ucu Ucuna)'; desc='Ne tam battın ne kurtardın. Klasik vardiya. Kavgayı yine biyokimya uzmanı verdi.'; }
+
+  const html=`<div class="card">
+    <h1>VARDİYA BİTTİ<span class="sub">Klinisyen sana bir türlü ulaşamadı, biyokimya uzmanıyla tartışıp durdu. Sana yine bir şey olmadı.</span></h1>
+    <div class="rank">${rank}</div>
+    ${badgeHtml}
+    <p>${desc}</p>
+    <div class="stats">
+      <div class="stat"><b style="color:var(--good)">${G.correct}</b><span>doğru teslim</span></div>
+      <div class="stat"><b style="color:var(--bad)">${G.wrong}</b><span>yanlış lab</span></div>
+      <div class="stat"><b>${G.work}</b><span>iş puanı</span></div>
+      <div class="stat"><b>${G.chat|0}</b><span>muhabbet</span></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>☕ ${G.tally.kafe}</b><span>kafede</span></div>
+      <div class="stat"><b>🫖 ${G.tally.cayocagi}</b><span>çay ocağı</span></div>
+      <div class="stat"><b>🗣️ ${G.tally.dedikodu}</b><span>dedikodu</span></div>
+      <div class="stat"><b>⚽ ${G.tally.mac}</b><span>maç</span></div>
+      <div class="stat"><b>🚬 ${G.tally.merdiven}</b><span>merdiven</span></div>
+      <div class="stat"><b>📵 ${G.missed}</b><span>cevapsız</span></div>
+    </div>
+    <p><b>${(G.extraM).toFixed(0)} metre</b> gereksiz yürüdün. Yani ${Math.max(1,Math.round(G.extraM/30))} kat fazla yol.</p>
+    <canvas id="sicilCv" width="300" height="150" style="background:#eef4f5;border-radius:10px;margin:10px auto 4px;display:block;max-width:100%"></canvas>
+    <p class="hint" style="margin-top:0">🟢 olması gereken · 🔴 senin rotan &nbsp;|&nbsp; Personel Sicil No: <b>${sicilNo}</b></p>
+    <div class="btns"><button id="againBtn">Yeni vardiya 🔁</button><button id="repMenuBtn" class="ghost">⏏ Menü</button></div>
+    <div class="hint">İpucu: Kafe/dedikoduya girersen oyalanırsın; düz git, tüpleri Biyokimya'ya ulaştır.</div>
+  </div>`;
+  showOverlay(html);
+  drawSicilRoute();
+  document.getElementById('againBtn').onclick=startGame;
+  const rm=document.getElementById('repMenuBtn'); if(rm) rm.onclick=showMenu;
+}
+
+/* ---------- çizim ---------- */
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+function render(){
+  // zemin: linolyum kareler
+  ctx.fillStyle='#e7eef0'; ctx.fillRect(0,0,W,H);
+  const T=48;
+  for(let gx=0; gx<W; gx+=T) for(let gy=0; gy<H; gy+=T){
+    if((((gx/T)|0)+((gy/T)|0))%2===0){ ctx.fillStyle='#e0e8ea'; ctx.fillRect(gx,gy,T,T); }
+  }
+  ctx.strokeStyle='#d5dfe2'; ctx.lineWidth=1;
+  for(let gx=0; gx<=W; gx+=T){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,H); ctx.stroke(); }
+  for(let gy=0; gy<=H; gy+=T){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+
+  if(G.state==='menu'){ drawFloorLabels(); return; }
+
+  // yere boyalı yönlendirme şeritleri: bekleyen tüplerin hedeflerine
+  const pending=[...new Set(P.tubes.map(t=>t.lab))];
+  const activeLab = P.tubes[P.active] ? P.tubes[P.active].lab : null;
+  ctx.lineCap='round';
+  for(const lab of pending){
+    const lx=lab.x+lab.w/2, ly=lab.y+lab.h/2, isA=(lab===activeLab);
+    ctx.strokeStyle=lab.color+(isA?'cc':'40'); ctx.lineWidth=isA?8:4;
+    ctx.beginPath(); ctx.moveTo(PICKUP.x,PICKUP.y); ctx.lineTo(lx,ly); ctx.stroke();
+  }
+  ctx.lineCap='butt';
+  if(activeLab){
+    const lx=activeLab.x+activeLab.w/2, ly=activeLab.y+activeLab.h/2;
+    ctx.fillStyle=activeLab.color; ctx.font='bold 12px system-ui'; ctx.textAlign='center';
+    ctx.fillText('▶ '+activeLab.name+' (takip et)', (PICKUP.x+lx)/2, (PICKUP.y+ly)/2-10);
+  }
+
+  // (canlı rota çizilmez; sadece vardiya sonu sicil kartında görünür)
+
+  // Çocuk hastanesi istasyonu (numune alma)
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,.10)'; roundRect(PICKUP.x-26,PICKUP.y-19,56,44,9); ctx.fill();
+  ctx.fillStyle='#ffffff'; roundRect(PICKUP.x-28,PICKUP.y-21,56,44,9); ctx.fill();
+  ctx.strokeStyle='#d6336c'; ctx.lineWidth=2; roundRect(PICKUP.x-28,PICKUP.y-21,56,44,9); ctx.stroke();
+  ctx.fillStyle='#d6336c'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='bold 9.5px system-ui'; ctx.fillText('ÇOCUK', PICKUP.x, PICKUP.y-11); ctx.fillText('HAST.', PICKUP.x, PICKUP.y-1);
+  ctx.font='15px system-ui'; ctx.fillText('🧸', PICKUP.x, PICKUP.y+13);
+  ctx.restore();
+
+  drawPneu();
+  drawFloorLabels();
+
+  // ıslak zemin
+  if(G.wet){
+    ctx.beginPath(); ctx.arc(G.wet.x,G.wet.y,G.wet.r,0,Math.PI*2);
+    ctx.fillStyle='rgba(52,152,219,.18)'; ctx.fill();
+    ctx.strokeStyle='rgba(52,152,219,.55)'; ctx.setLineDash([5,5]); ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.font='22px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('💦', G.wet.x, G.wet.y);
+  }
+
+  // cazibe yerleri (bina/insan — soyut daire yok)
+  for(const t of TEMPT){
+    if(t.temp) drawEventTempt(t);
+    else if(t.type==='kafe') drawKafe(t);
+    else if(t.type==='cayocagi') drawCayOcagi(t);
+    else if(t.type==='mola') drawMola(t);
+    else if(t.type==='merdiven') drawMerdiven(t);
+    else if(t.type==='dedikodu') drawDedikodu(t);
+    else if(t.type==='mac') drawMac(t);
+    else drawFriend(t);
+    if(t.bubbleT>0 && t.bubble){
+      const by = t.temp?t.y-t.r*0.6
+        : t.type==='kafe'?t.y-72 : t.type==='cayocagi'?t.y-64 : t.type==='mola'?t.y-64
+        : t.type==='merdiven'?t.y-62 : (t.type==='dedikodu'||t.type==='mac')?t.y-50 : t.y-30;
+      drawBubble(t.x, by, t.bubble);
+    }
+  }
+
+  // oyuncu (taşıma personeli + tüp rafı / jonglörlük)
+  drawPersonnel(P.x, P.y);
+  if(P.juggling>0) drawJuggle(P.x, P.y); else drawRack(P.x, P.y);
+  if(P.bubble && P.bubbleT>0) drawBubble(P.x, P.y-44, P.bubble);
+  if(P.mingling){
+    const lbl = P.mingleType==='kafe'?'çay/kahve molası ☕'
+      : P.mingleType==='cayocagi'?'çay ocağında 🫖'
+      : P.mingleType==='mola'?'telefonda 📱'
+      : P.mingleType==='merdiven'?'merdivende 🚬'
+      : P.mingleType==='dedikodu'?'dedikoduda 🗣️'
+      : P.mingleType==='mac'?'maç muhabbetinde ⚽' : 'muhabbette 🗣️';
+    ctx.fillStyle='#b06a1e'; ctx.font='bold 10px system-ui'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillText(lbl, P.x, P.y-60);
+  }
+  if(P.pocket){
+    ctx.fillStyle='#8e44ad'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillText('🧪 cepte! (Space)', P.x, P.mingling?P.y-86:P.y-60);
+  }
+
+  // başhekim
+  if(G.boss){
+    ctx.font='34px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('👔', G.boss.x, G.boss.y);
+    ctx.fillStyle='#12343b'; ctx.font='bold 11px system-ui';
+    ctx.fillText('BAŞHEKİM', G.boss.x, G.boss.y+26);
+  }
+
+  // olay bandı
+  if(G.eventBannerT>0 && G.eventBanner){
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='bold 15px system-ui';
+    const bw=ctx.measureText(G.eventBanner).width+28;
+    ctx.fillStyle='rgba(12,53,59,.92)'; roundRect(W/2-bw/2, 12, bw, 32, 10); ctx.fill();
+    ctx.fillStyle='#ffe9a8'; ctx.fillText(G.eventBanner, W/2, 29);
+  }
+
+  // toast (doğru teslim / görev tamam)
+  if(G.toast){
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='bold 14px system-ui';
+    const tw2=ctx.measureText(G.toast.msg).width+26;
+    ctx.globalAlpha=Math.min(1,G.toast.t*2.2);
+    ctx.fillStyle=G.toast.good?'rgba(30,143,78,.95)':'rgba(192,57,43,.95)';
+    roundRect(W/2-tw2/2, 50, tw2, 28, 9); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillText(G.toast.msg, W/2, 64);
+    ctx.globalAlpha=1;
+  }
+
+  // dokunmatik joystick göstergesi
+  if(touch.active){
+    ctx.fillStyle='rgba(12,53,59,.12)'; ctx.beginPath(); ctx.arc(touch.cx,touch.cy,40,0,6.28); ctx.fill();
+    ctx.strokeStyle='rgba(12,53,59,.25)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='rgba(18,163,176,.65)'; ctx.beginPath(); ctx.arc(touch.cx+touch.dx*34, touch.cy+touch.dy*34, 18,0,6.28); ctx.fill();
+  }
+}
+
+function drawPersonnel(x,y){
+  const moving=Math.hypot(P.vx,P.vy)>25;
+  const bob=moving?Math.sin(performance.now()/90)*1.6:0;
+  const tilt=P.slip>0?0.35:0;
+  ctx.save(); ctx.translate(x, y+bob); ctx.rotate(tilt);
+  // gölge
+  ctx.fillStyle='rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(0,20,13,4.5,0,0,Math.PI*2); ctx.fill();
+  // bacaklar (koyu pantolon)
+  const step=moving?Math.sin(performance.now()/90)*2:0;
+  ctx.fillStyle='#2f3a40'; ctx.fillRect(-6,9,4.5,11+step); ctx.fillRect(1.5,9,4.5,11-step);
+  // gövde: taşıma personeli forması (mavi) — ÖNLÜK DEĞİL
+  ctx.fillStyle='#2e6ea6'; ctx.strokeStyle='#245a86'; ctx.lineWidth=1.4;
+  roundRect(-11,-7,22,20,7); ctx.fill(); ctx.stroke();
+  // kısa kollar
+  ctx.fillStyle='#245a86'; ctx.fillRect(-12,-5,3.5,9); ctx.fillRect(8.5,-5,3.5,9);
+  // kimlik kartı (personel)
+  ctx.fillStyle='#eef3f4'; roundRect(-4,-1,8,6,1.5); ctx.fill();
+  ctx.fillStyle='#e6b422'; ctx.fillRect(-4,-1,8,1.6);
+  // baş
+  ctx.fillStyle='#f0c39a'; ctx.beginPath(); ctx.arc(0,-14,8,0,Math.PI*2); ctx.fill();
+  // saç
+  ctx.fillStyle='#2a2018'; ctx.beginPath(); ctx.arc(0,-15,8,Math.PI*1.02,-0.02); ctx.fill();
+  // gözler
+  ctx.fillStyle='#2a2018'; ctx.beginPath(); ctx.arc(-3,-13.5,1.1,0,6.28); ctx.arc(3,-13.5,1.1,0,6.28); ctx.fill();
+  ctx.restore();
+}
+
+function drawRack(x,y){
+  const n=P.tubes.length; if(!n) return;
+  const tw=8, gap=4, total=n*tw+(n-1)*gap, sx=x-total/2, topY=y-40;
+  for(let i=0;i<n;i++){
+    const t=P.tubes[i], a=(i===P.active), cx=sx+i*(tw+gap)+tw/2;
+    ctx.fillStyle=t.hemoliz?'#6e1b1b':t.lab.color; roundRect(cx-tw/2, topY, tw, 15, 3); ctx.fill();
+    ctx.fillStyle='#e9edee'; ctx.fillRect(cx-tw/2, topY-3, tw, 4);
+    ctx.strokeStyle=a?'#0c353b':'rgba(0,0,0,.25)'; ctx.lineWidth=a?2:1;
+    roundRect(cx-tw/2, topY-3, tw, 18, 3); ctx.stroke();
+    if(a){ ctx.fillStyle='#0c353b'; ctx.font='10px system-ui'; ctx.textAlign='center'; ctx.textBaseline='alphabetic'; ctx.fillText('▾', cx, topY-5); }
+  }
+}
+
+function drawJuggle(x,y){
+  const now=performance.now();
+  // kollar yukarı
+  ctx.strokeStyle='#f0c39a'; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x-8,y-4); ctx.lineTo(x-14,y-20); ctx.moveTo(x+8,y-4); ctx.lineTo(x+14,y-20); ctx.stroke();
+  ctx.lineCap='butt';
+  // havada iki tüp (jonglör kavisi)
+  const col = P.tubes[0] ? (P.tubes[0].hemoliz?'#6e1b1b':P.tubes[0].lab.color) : TARGET.color;
+  for(let i=0;i<2;i++){
+    const p=((now/300)+i*0.5)%1;
+    const jx=x + Math.sin(p*2*Math.PI)*18;
+    const jy=(y-24) - Math.abs(Math.sin(p*Math.PI))*32;
+    ctx.save(); ctx.translate(jx,jy); ctx.rotate(Math.sin(p*7)*0.7);
+    ctx.fillStyle=col; roundRect(-4,-7,8,14,2); ctx.fill();
+    ctx.fillStyle='#e9edee'; ctx.fillRect(-4,-9,8,3);
+    ctx.restore();
+  }
+}
+function drawMiniPerson(x,y,shirt){
+  ctx.fillStyle=shirt; roundRect(x-6,y-2,12,15,4); ctx.fill();
+  ctx.fillStyle='#f0c39a'; ctx.beginPath(); ctx.arc(x,y-8,5.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#2a2018'; ctx.beginPath(); ctx.arc(x,y-9,5.5,Math.PI,0); ctx.fill();
+}
+function drawFriend(t){
+  ctx.fillStyle='rgba(0,0,0,.06)'; ctx.beginPath(); ctx.ellipse(t.x,t.y+13,10,3.5,0,0,Math.PI*2); ctx.fill();
+  drawMiniPerson(t.x, t.y, '#c98a3a');
+  ctx.fillStyle='#5a4a2a'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillText(t.name, t.x, t.y+24);
+}
+function drawKafe(t){
+  const w=210, h=120, x=t.x-w/2, y=t.y-h/2;
+  ctx.fillStyle='rgba(150,100,60,.12)'; roundRect(x,y,w,h,10); ctx.fill();
+  ctx.strokeStyle='rgba(120,72,40,.5)'; ctx.setLineDash([7,5]); ctx.lineWidth=2; roundRect(x,y,w,h,10); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#8a5a34'; roundRect(t.x-78, y-14, 156, 22, 6); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('☕ KAFE · KANTİN', t.x, y-3);
+  const tables=[[x+52,y+58],[x+150,y+52],[x+104,y+96]];
+  for(const m of tables){
+    ctx.fillStyle='#6a4a2a'; ctx.beginPath(); ctx.arc(m[0]-17,m[1],3,0,6.28); ctx.arc(m[0]+17,m[1],3,0,6.28); ctx.fill();
+    ctx.fillStyle='#b98a5a'; ctx.beginPath(); ctx.arc(m[0],m[1],11,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#8a5a34'; ctx.lineWidth=1; ctx.stroke();
+  }
+  drawMiniPerson(x+52-17, y+58, '#4a6b7c');
+  drawMiniPerson(x+150+17, y+52, '#7c5a8a');
+}
+function drawMola(t){
+  const w=132, h=110, x=t.x-w/2, y=t.y-h/2;
+  ctx.fillStyle='rgba(52,152,219,.10)'; roundRect(x,y,w,h,10); ctx.fill();
+  ctx.strokeStyle='rgba(52,152,219,.45)'; ctx.setLineDash([7,5]); ctx.lineWidth=2; roundRect(x,y,w,h,10); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#2e6ea6'; roundRect(t.x-46, y-14, 92, 22, 6); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('📱 MOLA', t.x, y-3);
+  ctx.fillStyle='#95a5a6'; roundRect(t.x-38, t.y+22, 76, 8, 3); ctx.fill();
+  ctx.fillStyle='#7f8c8d'; roundRect(t.x-38, t.y+12, 76, 12, 4); ctx.fill();
+  drawMiniPerson(t.x, t.y+6, '#34698c');
+  ctx.fillStyle='#111'; ctx.fillRect(t.x+5, t.y+2, 4, 6);
+}
+function drawDedikodu(t){
+  ctx.fillStyle='rgba(0,0,0,.05)'; ctx.beginPath(); ctx.ellipse(t.x,t.y+16,44,10,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#7a4a5a'; roundRect(t.x-48, t.y-44, 96, 20, 6); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('🗣️ DEDİKODU', t.x, t.y-34);
+  drawMiniPerson(t.x-24, t.y+2, '#c0567a');
+  drawMiniPerson(t.x, t.y+8, '#5a8ab0');
+  drawMiniPerson(t.x+24, t.y, '#7aa06a');
+}
+function drawMac(t){
+  ctx.fillStyle='rgba(0,0,0,.05)'; ctx.beginPath(); ctx.ellipse(t.x,t.y+16,42,10,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#2e6e4a'; roundRect(t.x-58, t.y-44, 116, 20, 6); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('⚽ MAÇ MUHABBETİ', t.x, t.y-34);
+  drawMiniPerson(t.x-22, t.y+2, '#3a6ea0');
+  drawMiniPerson(t.x+2, t.y+8, '#a05a3a');
+  drawMiniPerson(t.x+24, t.y, '#4a8a5a');
+  ctx.font='16px system-ui'; ctx.textBaseline='alphabetic'; ctx.fillText('⚽', t.x+42, t.y+10);
+}
+function drawEventTempt(t){
+  ctx.beginPath(); ctx.arc(t.x,t.y,t.r,0,Math.PI*2);
+  ctx.fillStyle='rgba(230,180,34,.12)'; ctx.fill();
+  ctx.strokeStyle='rgba(230,150,34,.45)'; ctx.setLineDash([6,6]); ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]);
+  ctx.font='30px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t.emoji, t.x, t.y);
+  ctx.fillStyle='#7a5a1a'; ctx.font='bold 11px system-ui'; ctx.fillText(t.name, t.x, t.y+t.r-8);
+}
+function drawCayOcagi(t){
+  const w=136, h=108, x=t.x-w/2, y=t.y-h/2;
+  ctx.fillStyle='rgba(180,120,40,.10)'; roundRect(x,y,w,h,10); ctx.fill();
+  ctx.strokeStyle='rgba(150,100,40,.5)'; ctx.setLineDash([7,5]); ctx.lineWidth=2; roundRect(x,y,w,h,10); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#9a6a24'; roundRect(t.x-54, y-14, 108, 22, 6); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('🫖 ÇAY OCAĞI', t.x, y-3);
+  ctx.fillStyle='#b98a5a'; roundRect(t.x-46, t.y+14, 92, 14, 3); ctx.fill();
+  ctx.font='20px system-ui'; ctx.textBaseline='alphabetic'; ctx.fillText('🫖', t.x-24, t.y+12);
+  ctx.font='13px system-ui'; ctx.fillText('🍵', t.x+2, t.y+10); ctx.fillText('🍵', t.x+20, t.y+10);
+  drawMiniPerson(t.x-2, t.y-6, '#7c5a3a');
+}
+function drawMerdiven(t){
+  const w=132, h=104, x=t.x-w/2, y=t.y-h/2;
+  ctx.fillStyle='rgba(90,110,120,.10)'; roundRect(x,y,w,h,10); ctx.fill();
+  ctx.strokeStyle='rgba(90,110,120,.5)'; ctx.setLineDash([7,5]); ctx.lineWidth=2; roundRect(x,y,w,h,10); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#5a6e78'; roundRect(t.x-52, y-14, 104, 22, 6); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('🚬 MERDİVEN', t.x, y-3);
+  ctx.fillStyle='#aeb9bd';
+  for(let i=0;i<4;i++){ ctx.fillRect(x+14, y+30+i*13, 60-i*8, 9); }
+  ctx.strokeStyle='#8a969b'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x+w-24,y+24); ctx.lineTo(x+w-24,y+80); ctx.stroke();
+  drawMiniPerson(x+w-40, t.y+16, '#6a7a52');
+}
+function drawPneu(){
+  const x=PNEU.x, y=PNEU.y;
+  ctx.save();
+  ctx.fillStyle='#dfe6e8'; roundRect(x-20,y-24,40,48,8); ctx.fill();
+  ctx.strokeStyle='#9fb0b4'; ctx.lineWidth=2; roundRect(x-20,y-24,40,48,8); ctx.stroke();
+  ctx.fillStyle='#5a8ab0'; roundRect(x-9,y-14,18,20,5); ctx.fill();
+  ctx.font='14px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('🚀', x, y-4);
+  ctx.fillStyle='#4a6b7c'; ctx.font='bold 8.5px system-ui'; ctx.fillText('PNÖMATİK', x, y+16);
+  ctx.restore();
+}
+
+function drawBubble(x,y,txt){
+  ctx.font='bold 12px system-ui'; ctx.textAlign='center';
+  const w=ctx.measureText(txt).width+18;
+  ctx.fillStyle='rgba(255,255,255,.95)'; ctx.strokeStyle='#0c353b'; ctx.lineWidth=1.5;
+  roundRect(x-w/2, y-24, w, 22, 8); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x-5,y-3); ctx.lineTo(x+5,y-3); ctx.lineTo(x,y+4); ctx.closePath();
+  ctx.fillStyle='rgba(255,255,255,.95)'; ctx.fill();
+  ctx.fillStyle='#0c353b'; ctx.fillText(txt, x, y-13);
+}
+
+function drawFloorLabels(){
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const activeLab = (G.state==='playing' && P.tubes[P.active]) ? P.tubes[P.active].lab : null;
+  for(const lab of LABS){
+    const isA=(lab===activeLab);
+    // gölge + gövde
+    ctx.fillStyle='rgba(0,0,0,.10)'; roundRect(lab.x+2,lab.y+3,lab.w,lab.h,10); ctx.fill();
+    ctx.fillStyle='#ffffff'; roundRect(lab.x,lab.y,lab.w,lab.h,10); ctx.fill();
+    // üst renk şeridi (tabela)
+    ctx.save(); roundRect(lab.x,lab.y,lab.w,lab.h,10); ctx.clip();
+    ctx.fillStyle=lab.color; ctx.fillRect(lab.x,lab.y,lab.w,24);
+    ctx.restore();
+    ctx.fillStyle='#fff'; ctx.font='bold 12px system-ui'; ctx.fillText(lab.name, lab.x+lab.w/2, lab.y+12);
+    ctx.font='22px system-ui'; ctx.fillText('🧪', lab.x+lab.w/2, lab.y+lab.h-20);
+    ctx.strokeStyle=isA?'#e6b422':'#d5dfe1'; ctx.lineWidth=isA?3.5:1.5;
+    roundRect(lab.x,lab.y,lab.w,lab.h,10); ctx.stroke();
+    if(isA){ ctx.fillStyle='#b8890a'; ctx.font='bold 11px system-ui'; ctx.fillText('BURAYA ⬅', lab.x+lab.w/2, lab.y-8); }
+  }
+}
+
+/* ---------- HUD & overlay ---------- */
+function syncHUD(){
+  el.work.textContent=G.work;
+  el.chat.textContent=G.chat|0;
+}
+function showOverlay(html){ overlay.innerHTML=html; overlay.classList.add('show'); if(el.missedPanel) el.missedPanel.style.display='none'; }
+function hideOverlay(){ overlay.classList.remove('show'); overlay.innerHTML=''; }
+
+/* ---------- menü ---------- */
+function showMenu(){
+  G.state='menu';
+  el.gorev.textContent='Vardiya başlamadı. Başlamaya hazır mısın?';
+  fitGame();
+  showOverlay(`<div class="card">
+    <h1>🧪 BIRAKTIM BEN YA! 🚶<span class="sub">Numune Taşıma Simülatörü · 30 metrelik maraton</span></h1>
+    <p>Sen numune taşıma personelisin. İşin: <b>her tüpü doğru laboratuvara götürmek.</b> Kolay. Ama sen batırınca <b>faturayı biyokimya uzmanı öder</b>: klinisyen onu suçlar, kavga onların arasında çıkar. Sen görünmezsin bile. ☕</p>
+    <ul class="rules">
+      <li><b>Hareket:</b> WASD/ok tuşları — <b>telefonda</b> ekrana bas-sürükle.</li>
+      <li>🧪 Birkaç <b>hasta tüpü</b> taşırsın; <b>hepsi BİYOKİMYA'ya</b>. Yere boyalı şerit yolu gösterir.</li>
+      <li>☕ Kafe/kantin, 📱 mola, 🗣️ dedikodu seni hafifçe çeker. İçine dalarsan <b>oturur, muhabbete/çaya kaptırırsın</b>: vakit akar, Muhabbet puanı yağar. Kimse zorlamaz, kendi keyfine.</li>
+      <li>🎯 Tüpleri <b>BİYOKİMYA'ya</b> bırak. Yanlış laba bırakırsan <b>o hastanın biyokimya kanı kaybolur</b>, klinisyen köpürür.</li>
+      <li>😤 Faturayı hep <b>biyokimya uzmanı</b> öder. <b>Sabrı</b> biterse vardiya biter; sana yine kimse dokunmaz.</li>
+    </ul>
+    <p style="font-size:13px;color:#7a9096">İki puan var: <b>İş</b> (kimse umursamıyor) ve <b>Muhabbet</b> (asıl kariyerin).</p>
+    <div class="btns"><button id="startBtn">Vardiyaya başla ▶</button></div>
+    <div class="hint">Enter’a da basabilirsin.</div>
+  </div>`);
+  document.getElementById('startBtn').onclick=startGame;
+}
+
+/* ---------- ana döngü ---------- */
+function toggleMissedPanel(){
+  const p=el.missedPanel;
+  if(p.style.display==='block'){ p.style.display='none'; return; }
+  const entries=Object.entries(G.missedBy).sort((a,b)=>b[1]-a[1]);
+  let inner='<h4>📵 Cevapsız arayanlar</h4>';
+  if(!entries.length){ inner+='<div class="row"><span>Cevapsız yok 🎉</span></div>'; }
+  else { entries.forEach(([n,c])=>{ inner+=`<div class="row"><span>${n}</span><b>${c}</b></div>`; }); }
+  inner+='<div class="close" id="missedClose">kapat ✕</div>';
+  p.innerHTML=inner; p.style.display='block';
+  document.getElementById('missedClose').onclick=()=>{ p.style.display='none'; };
+}
+function fitGame(){
+  const vv=window.visualViewport;
+  const vw=(vv&&vv.width)||window.innerWidth, vh=(vv&&vv.height)||window.innerHeight;
+  const wrap=document.getElementById('wrap'), hud=document.getElementById('hud'), stage=document.getElementById('stage');
+  const mobile = vw<900 || vh<560;
+  if(mobile){
+    // ekranı TAMAMEN doldur — siyah bar yok (hafif en/boy esnemesi olabilir)
+    wrap.style.width=vw+'px';
+    stage.style.width=vw+'px';
+    stage.style.height=Math.max(140, vh-hud.offsetHeight)+'px';
+  } else {
+    // masaüstü: doğal 2:1 oran, ortalı
+    let w=Math.min(W, vw-20);
+    for(let i=0;i<2;i++){
+      wrap.style.width=w+'px';
+      const scale=Math.min((vw-20)/W, (vh-hud.offsetHeight-20)/H, 1);
+      w=Math.max(160, Math.floor(W*scale));
+    }
+    wrap.style.width=w+'px'; stage.style.width=w+'px'; stage.style.height=Math.round(w*H/W)+'px';
+  }
+}
+function toggleFullscreen(){
+  const el=document.documentElement;
+  try{
+    if(!document.fullscreenElement && !document.webkitFullscreenElement){
+      (el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el);
+    } else {
+      (document.exitFullscreen||document.webkitExitFullscreen||(()=>{})).call(document);
+    }
+  }catch(e){}
+  setTimeout(fitGame,300);
+}
+addEventListener('resize', fitGame);
+addEventListener('orientationchange', ()=> setTimeout(fitGame,200));
+addEventListener('fullscreenchange', ()=> setTimeout(fitGame,120));
+addEventListener('webkitfullscreenchange', ()=> setTimeout(fitGame,120));
+if(window.visualViewport) window.visualViewport.addEventListener('resize', fitGame);
+setTimeout(fitGame,300); setTimeout(fitGame,900);
+function updatePhoneHud(){
+  const ringing = G.phone.ring>0;
+  el.phoneHud.classList.toggle('ring', ringing);
+  if(ringing){
+    el.phoneIcon.textContent='📞'; el.missed.textContent='';
+    el.phoneLbl.textContent = G.phone.name+' arıyor…';
+  } else if(G.missed>0){
+    el.phoneIcon.textContent='📵'; el.missed.textContent=G.missed; el.phoneLbl.textContent='cevapsız';
+  } else {
+    el.phoneIcon.textContent='📱'; el.missed.textContent=''; el.phoneLbl.textContent='telefon';
+  }
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(G.state==='playing'){ update(dt); syncHUD(); }
+  render();
+  el.pocketBtn.style.display = (G.state==='playing' && P.pocket)?'block':'none';
+  updatePhoneHud();
+  requestAnimationFrame(loop);
+}
+showMenu();
+fitGame();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
